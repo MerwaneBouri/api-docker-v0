@@ -2,6 +2,10 @@
 
 API minimale FastAPI (V0) empaquetée avec Docker pour valider le cycle HTTP, le build d'image et une architecture réseau de labo.
 
+## Architecture
+
+![Architecture AWS Lab V0](docs/architecturev0.jpeg)
+
 ## État actuel (V0)
 
 - Stockage **en mémoire vive** (perdu au redémarrage du conteneur).
@@ -32,4 +36,22 @@ curl -i -X POST [http://127.0.0.1:8000/items](http://127.0.0.1:8000/items) \
   -H "Content-Type: application/json" \
   -d '{"name":"test"}'
 curl -i [http://127.0.0.1:8000/items](http://127.0.0.1:8000/items)
+```
+
+## Infra & déploiement labo
+
+La configuration Terraform est dans `infra/`.
+
+```bash
+export TF_VAR_ssh_allowed_cidr="$(curl -4 -s ifconfig.me)/32"
+terraform -chdir=infra init
+terraform -chdir=infra apply
+```
+
+Pour le build/push ECR et le lancement sur EC2,c'est au stade de commandes manuelles.
+
+## Nettoyage
+
+```bash
+terraform -chdir=infra destroy
 ```
