@@ -65,7 +65,10 @@ resource "aws_route_table_association" "public" {
   subnet_id      = aws_subnet.public.id
   route_table_id = aws_route_table.public.id
 }
-
+variable "ssh_allowed_cidr" {
+  description = "CIDR autorisé à se connecter en SSH"
+  type        = string
+}
 # 6. Security Group pour l'API (Gratuit)
 resource "aws_security_group" "api_sg" {
   name        = "api-v0-lab-sg"
@@ -78,6 +81,14 @@ resource "aws_security_group" "api_sg" {
     to_port     = 8000
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    description = "SSH"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = [var.ssh_allowed_cidr] # je cache mon IP publique pour ne pas exposer le SSH à tout le monde
   }
 
   egress {
@@ -113,4 +124,49 @@ output "vpc_id" {
 
 output "ecr_repository_url" {
   value = aws_ecr_repository.api.repository_url
+}
+
+data "aws_ami" "ubuntu_2404" {
+  most_recent = true
+  owners      = ["099720109477"] # Canonical
+
+  filter {
+    name   = "name"
+    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"]
+  }
+
+  filter {
+    name   = "virtualization-type"
+    values = ["hvm"]
+  }
+}
+
+resource "aws_key_pair" "lab" {
+  key_name   = "api-v0-lab-key"
+  public_key = file("~/.ssh/aws-lab-v0.pub")
+}
+
+resource "aws_instance" "api_vm" {
+  ami                         = data.aws_ami.ubuntu_2404.id
+  instance_type               = "t3.micro"
+  subnet_id                   = aws_subnet.public.id
+  vpc_security_group_ids      = [aws_security_group.api_sg.id]
+  key_name                    = aws_key_pair.lab.key_name
+  associate_public_ip_address = true
+
+  user_data = <<-EOF
+    #!/bin/bash
+    set -e
+    apt-get update -y
+    apt-get install -y docker.io
+    systemctl enable --now docker
+  EOF
+
+  tags = {
+    Name = "api-v0-lab-ec2"
+  }
+}
+
+output "ec2_public_ip" {
+  value = aws_instance.api_vm.public_ip
 }
