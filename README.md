@@ -4,7 +4,7 @@ API minimale FastAPI (V0) empaquetée avec Docker pour valider le cycle HTTP, le
 
 ## Architecture
 
-![Architecture AWS Lab V0](/docs/architecturev0.jpg)
+![Architecture AWS Lab V0](docs/architectureV0.jpg)
 
 ## État actuel (V0)
 
