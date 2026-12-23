@@ -1,0 +1,50 @@
+name: Build and Push ECR
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "main.py"
+      - "Dockerfile"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/ci-ecr.yml"
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_OIDC_ROLE_ARN }}
+          aws-region: eu-north-1
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Export requirements.txt from uv
+        run: |
+          uv export --format requirements-txt --no-dev --no-emit-project --output-file requirements.txt
+
+      - name: Build and push amd64 image
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          REPOSITORY: api-docker-v0
+          TAG: ${{ github.sha }}
+        run: |
+          docker buildx build \
+            --platform linux/amd64 \
+            --push \
+            -t "${REGISTRY}/${REPOSITORY}:${TAG}" \
+            -t "${REGISTRY}/${REPOSITORY}:latest" \
+            .
