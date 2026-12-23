@@ -51,7 +51,7 @@ jobs:
             -t "${REGISTRY}/${REPOSITORY}:${TAG}" \
             -t "${REGISTRY}/${REPOSITORY}:latest" \
             .
-deploy:
+  deploy:
     name: Deploy to EC2 via SSM
     needs: build-and-push
     runs-on: ubuntu-latest
