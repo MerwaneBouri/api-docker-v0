@@ -51,3 +51,48 @@ jobs:
             -t "${REGISTRY}/${REPOSITORY}:${TAG}" \
             -t "${REGISTRY}/${REPOSITORY}:latest" \
             .
+deploy:
+    name: Deploy to EC2 via SSM
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_OIDC_ROLE_ARN }}
+          aws-region: eu-north-1
+
+      - name: Deploy container via SSM
+        run: |
+          set -euo pipefail
+          INSTANCE_ID=$(aws ec2 describe-instances \
+            --filters "Name=tag:Name,Values=api-v0-lab-ec2" "Name=instance-state-name,Values=running" \
+            --query "Reservations[0].Instances[0].InstanceId" \
+            --output text)
+
+          IMAGE="264524063905.dkr.ecr.eu-north-1.amazonaws.com/api-docker-v0:latest"
+
+          CMD_ID=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --parameters "commands=[
+              \"set -e\",
+              \"aws ecr get-login-password --region eu-north-1 | docker login --username AWS --password-stdin 264524063905.dkr.ecr.eu-north-1.amazonaws.com\",
+              \"docker pull $IMAGE\",
+              \"docker rm -f api-v0 || true\",
+              \"docker run -d --name api-v0 --restart unless-stopped -p 8000:8000 $IMAGE\",
+              \"sleep 2\",
+              \"curl -sf http://127.0.0.1:8000/health\"
+            ]" \
+            --query "Command.CommandId" \
+            --output text)
+
+          aws ssm wait command-executed \
+            --command-id "$CMD_ID" \
+            --instance-id "$INSTANCE_ID"
+
+          aws ssm get-command-invocation \
+            --command-id "$CMD_ID" \
+            --instance-id "$INSTANCE_ID" \
+            --query "[Status,StandardOutputContent,StandardErrorContent]" \
+            --output text

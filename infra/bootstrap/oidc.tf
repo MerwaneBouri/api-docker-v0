@@ -69,3 +69,27 @@ resource "aws_iam_role_policy" "ecr_push" {
   role   = aws_iam_role.github_actions_ecr.id
   policy = data.aws_iam_policy_document.ecr_push.json
 }
+
+resource "aws_iam_role_policy" "github_actions_ssm_deploy" {
+  name = "github-actions-ssm-deploy"
+  role = aws_iam_role.github_actions_ecr.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = ["ssm:SendCommand"]
+        Resource = [
+          "arn:aws:ssm:eu-north-1::document/AWS-RunShellScript",
+          "arn:aws:ec2:eu-north-1:264524063905:instance/*"
+        ]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["ssm:GetCommandInvocation"]
+        Resource = "*"
+      }
+    ]
+  })
+}

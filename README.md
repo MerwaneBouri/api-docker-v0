@@ -31,11 +31,11 @@ docker run --rm -p 8000:8000 api-docker-v0
 
 Tests rapides :
 ```bash
-curl -i [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
-curl -i -X POST [http://127.0.0.1:8000/items](http://127.0.0.1:8000/items) \
+curl -i http://127.0.0.1:8000/health
+curl -i -X POST http://127.0.0.1:8000/items \
   -H "Content-Type: application/json" \
   -d '{"name":"test"}'
-curl -i [http://127.0.0.1:8000/items](http://127.0.0.1:8000/items)
+curl -i http://127.0.0.1:8000/items
 ```
 
 ## Infra & déploiement labo
