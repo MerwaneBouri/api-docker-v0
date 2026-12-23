@@ -31,6 +31,9 @@ jobs:
       - name: Login to Amazon ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
+      
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
 
       - name: Export requirements.txt from uv
         run: |
