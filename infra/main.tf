@@ -170,14 +170,20 @@ resource "aws_instance" "api_vm" {
   vpc_security_group_ids      = [aws_security_group.api_sg.id]
   key_name                    = aws_key_pair.lab.key_name
   associate_public_ip_address = true
-  iam_instance_profile = aws_iam_instance_profile.ec2_profile.name
+  iam_instance_profile        = aws_iam_instance_profile.ec2_profile.name
 
-  user_data = <<-EOF
+  user_data_replace_on_change = true
+  user_data                   = <<-EOF
     #!/bin/bash
-    set -e
+    set -euo pipefail
     apt-get update -y
-    apt-get install -y docker.io
+    apt-get install -y --no-install-recommends ca-certificates curl unzip docker.io
     systemctl enable --now docker
+    curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+    unzip -q /tmp/awscliv2.zip -d /tmp
+    /tmp/aws/install --update
+    rm -rf /tmp/awscliv2.zip /tmp/aws
+    ln -sf /usr/local/bin/aws /usr/bin/aws
   EOF
 
   tags = {
